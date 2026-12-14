@@ -1,0 +1,641 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Para ti ❤️</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; user-select: none; -webkit-user-select: none; }
+    body {
+      min-height: 100vh;
+      background: radial-gradient(circle at top, #2d1138 0%, #15081f 60%, #09030f 100%);
+      color: #fff;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      overflow-x: hidden;
+    }
+
+    .glass-box {
+      width: 100%;
+      max-width: 420px;
+      background: rgba(255, 255, 255, 0.08);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 24px;
+      padding: 20px 16px;
+      text-align: center;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+      animation: fadeUp 0.45s ease;
+    }
+
+    .badge {
+      display: inline-block;
+      background: rgba(255, 77, 109, 0.25);
+      border: 1px solid rgba(255, 143, 163, 0.4);
+      color: #ffb3c6;
+      font-size: 0.78rem;
+      font-weight: 600;
+      padding: 4px 12px;
+      border-radius: 99px;
+      margin-bottom: 8px;
+    }
+
+    h1 { font-size: 1.38rem; color: #ffb3c6; margin-bottom: 6px; }
+    p.sub { font-size: 0.86rem; color: #f2d5dc; margin-bottom: 12px; line-height: 1.4; }
+
+    /* ================= NIVEL 1: PUPILETRAS 11x11 ================= */
+    .word-list {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+    .word-tag {
+      font-size: 0.74rem;
+      font-weight: 600;
+      padding: 4px 9px;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.1);
+      color: #ffe5ec;
+      transition: all 0.25s;
+    }
+    .word-tag.found {
+      background: #ff4d6d;
+      color: #fff;
+      text-decoration: line-through;
+      opacity: 0.75;
+    }
+
+    #word-grid {
+      display: grid;
+      grid-template-columns: repeat(11, 1fr);
+      gap: 3px;
+      background: rgba(0, 0, 0, 0.25);
+      padding: 8px;
+      border-radius: 16px;
+      touch-action: none;
+      margin-bottom: 12px;
+    }
+    .cell {
+      aspect-ratio: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      font-size: 0.85rem;
+      border-radius: 6px;
+      background: rgba(255, 255, 255, 0.07);
+      color: #fff;
+      cursor: pointer;
+      transition: background 0.15s, transform 0.1s;
+    }
+    .cell.selecting {
+      background: #ffd166;
+      color: #2b1020;
+      transform: scale(1.08);
+    }
+    .cell.found {
+      background: linear-gradient(135deg, #ff4d6d, #c9184a);
+      color: #fff;
+    }
+
+    /* ================= NIVEL 2: ROMPECABEZAS CLÁSICO ================= */
+    .puzzle-area {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+      margin-bottom: 12px;
+    }
+
+    #drop-board {
+      width: 255px;
+      height: 255px;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      grid-template-rows: repeat(3, 1fr);
+      gap: 3px;
+      background: rgba(0, 0, 0, 0.38);
+      padding: 6px;
+      border-radius: 16px;
+      border: 1px solid rgba(255, 179, 198, 0.25);
+    }
+
+    .drop-slot {
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1.5px dashed rgba(255, 179, 198, 0.28);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.75rem;
+      color: rgba(255, 255, 255, 0.25);
+      position: relative;
+      overflow: hidden;
+      transition: border-color 0.2s, background 0.2s;
+    }
+    .drop-slot.highlight {
+      border-color: #ffd166;
+      background: rgba(255, 209, 102, 0.15);
+    }
+    .drop-slot.filled {
+      border: none;
+      background: transparent;
+    }
+
+    #pieces-tray {
+      width: 100%;
+      min-height: 92px;
+      background: rgba(0, 0, 0, 0.26);
+      border-radius: 16px;
+      padding: 10px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .jigsaw-piece {
+      width: 81px;
+      height: 81px;
+      border-radius: 8px;
+      background-size: 243px 243px;
+      cursor: grab;
+      box-shadow: 0 5px 14px rgba(0, 0, 0, 0.45);
+      transition: transform 0.18s ease, box-shadow 0.18s ease;
+      touch-action: none;
+    }
+    .jigsaw-piece.selected {
+      transform: scale(1.08);
+      outline: 3px solid #ffd166;
+      box-shadow: 0 0 18px rgba(255, 209, 102, 0.7);
+      z-index: 5;
+    }
+    .jigsaw-piece.locked {
+      width: 100%;
+      height: 100%;
+      cursor: default;
+      box-shadow: none;
+      animation: snapPop 0.28s ease;
+    }
+
+    .btn-row { display: flex; gap: 10px; justify-content: center; }
+    .btn {
+      background: linear-gradient(135deg, #ff4d6d, #c9184a);
+      color: #fff;
+      border: none;
+      padding: 10px 20px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      border-radius: 99px;
+      cursor: pointer;
+      box-shadow: 0 6px 20px rgba(255, 77, 109, 0.4);
+      transition: transform 0.15s;
+    }
+    .btn:active { transform: scale(0.95); }
+    .btn-sec {
+      background: rgba(255, 255, 255, 0.14);
+      box-shadow: none;
+    }
+
+    /* ================= FINAL: SOBRE Y CARTA ================= */
+    .envelope-box {
+      width: 190px;
+      height: 125px;
+      margin: 18px auto 12px;
+      background: linear-gradient(145deg, #fff0f3, #ffccd5);
+      border-radius: 14px;
+      position: relative;
+      cursor: pointer;
+      box-shadow: 0 15px 35px rgba(0, 0, 0, 0.45);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.3s;
+    }
+    .envelope-box:hover { transform: scale(1.05) rotate(-2deg); }
+    .envelope-flap {
+      position: absolute;
+      top: 0; left: 0;
+      width: 0; height: 0;
+      border-left: 95px solid transparent;
+      border-right: 95px solid transparent;
+      border-top: 68px solid #ffb3c6;
+      border-top-left-radius: 14px;
+      border-top-right-radius: 14px;
+    }
+    .wax-seal {
+      width: 44px; height: 44px;
+      background: #c9184a;
+      border-radius: 50%;
+      z-index: 2;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.3rem;
+      box-shadow: 0 4px 12px rgba(201, 24, 74, 0.6);
+      animation: pulse 1.5s infinite;
+    }
+
+    .letter-paper {
+      background: rgba(255, 245, 247, 0.96);
+      color: #2b1020;
+      border-radius: 18px;
+      padding: 22px 18px;
+      text-align: left;
+      max-height: 70vh;
+      overflow-y: auto;
+    }
+    .letter-paper h2 { font-size: 1.25rem; color: #c9184a; margin-bottom: 12px; }
+    .letter-paper .body-text { font-size: 0.95rem; line-height: 1.65; white-space: pre-line; color: #3a182b; }
+    .letter-paper .sign { margin-top: 16px; text-align: right; font-weight: 700; color: #c9184a; }
+
+    .hidden { display: none !important; }
+    @keyframes fadeUp { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: translateY(0); } }
+    @keyframes pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.12); } }
+    @keyframes snapPop { 0% { transform: scale(0.8); } 70% { transform: scale(1.06); } 100% { transform: scale(1); } }
+  </style>
+</head>
+<body>
+
+  <!-- NIVEL 1: SOPA DE LETRAS -->
+  <div class="glass-box" id="stage-1">
+    <span class="badge">Nivel 1 de 2 ✨</span>
+    <h1>Pupiletras para ti 💖</h1>
+    <p class="sub">Desliza tu dedo o mouse sobre las letras para encontrar estas palabritas:</p>
+    <div class="word-list" id="word-tags"></div>
+    <div id="word-grid"></div>
+    <div class="btn-row">
+      <button class="btn btn-sec" id="hint-btn">Pista 💡</button>
+    </div>
+  </div>
+
+  <!-- NIVEL 2: ROMPECABEZAS DE COLOCAR PIEZAS -->
+  <div class="glass-box hidden" id="stage-2">
+    <span class="badge">Nivel 2 de 2 🧩</span>
+    <h1>Arma nuestra imagen 💕</h1>
+    <p class="sub">Arrastra cada pieza a su lugar (o tócala y luego toca el cuadro donde va):</p>
+    <div class="puzzle-area">
+      <div id="drop-board"></div>
+      <div id="pieces-tray"></div>
+    </div>
+    <div class="btn-row">
+      <button class="btn btn-sec" id="guide-btn">Mostrar guía 👀</button>
+    </div>
+  </div>
+
+  <!-- FINAL 1: SOBRE SELLADO -->
+  <div class="glass-box hidden" id="stage-envelope">
+    <span class="badge">¡Completado! 🎉</span>
+    <h1>¡Lo lograste, amorshito! ❤️</h1>
+    <p class="sub">Superaste los dos retos. Toca el sello del sobre para leer tu carta:</p>
+    <div class="envelope-box" id="open-envelope">
+      <div class="envelope-flap"></div>
+      <div class="wax-seal">❤️</div>
+    </div>
+  </div>
+
+  <!-- FINAL 2: CARTA -->
+  <div class="glass-box hidden" id="stage-letter">
+    <div class="letter-paper">
+      <h2 id="l-title"></h2>
+      <div class="body-text" id="l-body"></div>
+      <div class="sign" id="l-sign"></div>
+    </div>
+  </div>
+
+  <script>
+    // ========================================================
+    // CONFIGURACIÓN RÁPIDA (Edita aquí tus datos)
+    // ========================================================
+    const PALABRAS = [
+      { label: "AMORSHITO", clean: "AMORSHITO" },
+      { label: "SOLECITO", clean: "SOLECITO" },
+      { label: "CARIÑO", clean: "CARIÑO" },
+      { label: "TE AMO", clean: "TEAMO" },
+      { label: "BEBE", clean: "BEBE" },
+      { label: "PRINCESITA", clean: "PRINCESITA" },
+      { label: "SOLOMIA", clean: "SOLOMIA" },
+      { label: "TE ADORO", clean: "TEADORO" },
+      { label: "CHIQUITA", clean: "CHIQUITA" }
+    ];
+
+    const IMAGEN_ROMPECABEZAS = "https://i.postimg.cc/K8hP6Pn1/Whats-App-Image-2026-12-13-at-7-41-21-PM.jpg";
+
+    const CARTA = {
+      titulo: "Para mi princesita hermosa ❤️",
+      cuerpo: `Mi amor, solo queria decirte que te quiero muchisimo y que no hay dia en que no agradezca a Dios por cruzarte en mi camino, te volviste una persona indispensable para mi... una personita con la cual siempre quiero estar sin importar la distancia que estemos, porque cuando amas a una persona de verdad lo que menos importa es lo lejos que estes de ella, siempre buscas la manera de querer hacerla feliz y sentir bien, para ti mi amorcito espero te guste este pequeño detalle.`,
+      firma: "Con todo mi cariño y amor te lo hizo tu amorcito ❤️"
+    };
+    // ========================================================
+
+    /* ---------------- LÓGICA NIVEL 1: PUPILETRAS 11x11 ---------------- */
+    const SIZE = 11;
+    let grid = [];
+    let placedWords = [];
+    let foundSet = new Set();
+
+    function buildWordSearch() {
+      let allPlaced = false;
+      let boardTries = 0;
+
+      while (!allPlaced && boardTries < 50) {
+        boardTries++;
+        grid = Array.from({ length: SIZE }, () => Array(SIZE).fill(''));
+        placedWords = [];
+        allPlaced = true;
+
+        const sorted = [...PALABRAS].sort((a, b) => b.clean.length - a.clean.length);
+        for (const item of sorted) {
+          const word = item.clean;
+          let placed = false;
+          let attempts = 0;
+
+          while (!placed && attempts < 250) {
+            attempts++;
+            const dir = Math.random() < 0.5 ? 'H' : 'V';
+            const r = dir === 'H' ? Math.floor(Math.random() * SIZE) : Math.floor(Math.random() * (SIZE - word.length + 1));
+            const c = dir === 'V' ? Math.floor(Math.random() * SIZE) : Math.floor(Math.random() * (SIZE - word.length + 1));
+
+            let fits = true;
+            const coords = [];
+            for (let i = 0; i < word.length; i++) {
+              const nr = dir === 'V' ? r + i : r;
+              const nc = dir === 'H' ? c + i : c;
+              if (grid[nr][nc] !== '' && grid[nr][nc] !== word[i]) {
+                fits = false;
+                break;
+              }
+              coords.push({ r: nr, c: nc });
+            }
+
+            if (fits) {
+              coords.forEach((pos, idx) => grid[pos.r][pos.c] = word[idx]);
+              placedWords.push({ ...item, coords });
+              placed = true;
+            }
+          }
+
+          if (!placed) {
+            allPlaced = false;
+            break;
+          }
+        }
+      }
+
+      const letters = "ABCDEFGHIJKLMNÑOPQRSTUVWXYZ";
+      for (let r = 0; r < SIZE; r++) {
+        for (let c = 0; c < SIZE; c++) {
+          if (grid[r][c] === '') {
+            grid[r][c] = letters[Math.floor(Math.random() * letters.length)];
+          }
+        }
+      }
+    }
+
+    buildWordSearch();
+
+    const tagsEl = document.getElementById('word-tags');
+    PALABRAS.forEach(p => {
+      const span = document.createElement('span');
+      span.className = 'word-tag';
+      span.id = 'tag-' + p.clean;
+      span.textContent = p.label;
+      tagsEl.appendChild(span);
+    });
+
+    const gridEl = document.getElementById('word-grid');
+    const cellEls = [];
+    for (let r = 0; r < SIZE; r++) {
+      cellEls[r] = [];
+      for (let c = 0; c < SIZE; c++) {
+        const div = document.createElement('div');
+        div.className = 'cell';
+        div.textContent = grid[r][c];
+        div.dataset.r = r;
+        div.dataset.c = c;
+        gridEl.appendChild(div);
+        cellEls[r][c] = div;
+      }
+    }
+
+    let isDragging = false;
+    let startCell = null;
+    let currentLine = [];
+
+    function getLineCells(r1, c1, r2, c2) {
+      const cells = [];
+      if (r1 === r2) {
+        const minC = Math.min(c1, c2), maxC = Math.max(c1, c2);
+        for (let c = minC; c <= maxC; c++) cells.push({ r: r1, c });
+      } else if (c1 === c2) {
+        const minR = Math.min(r1, r2), maxR = Math.max(r1, r2);
+        for (let r = minR; r <= maxR; r++) cells.push({ r, c: c1 });
+      }
+      return cells;
+    }
+
+    function clearSelecting() {
+      document.querySelectorAll('.cell.selecting').forEach(el => el.classList.remove('selecting'));
+    }
+
+    function handleMove(clientX, clientY) {
+      if (!isDragging || !startCell) return;
+      const target = document.elementFromPoint(clientX, clientY);
+      if (!target || !target.classList.contains('cell')) return;
+      const r2 = parseInt(target.dataset.r);
+      const c2 = parseInt(target.dataset.c);
+      clearSelecting();
+      currentLine = getLineCells(startCell.r, startCell.c, r2, c2);
+      currentLine.forEach(pos => cellEls[pos.r][pos.c].classList.add('selecting'));
+    }
+
+    function finishSelection() {
+      if (!isDragging) return;
+      isDragging = false;
+      clearSelecting();
+
+      if (currentLine.length > 1) {
+        const selectedWord = currentLine.map(pos => grid[pos.r][pos.c]).join('');
+        const reversedWord = selectedWord.split('').reverse().join('');
+
+        const match = placedWords.find(w =>
+          !foundSet.has(w.clean) && (w.clean === selectedWord || w.clean === reversedWord)
+        );
+
+        if (match) {
+          foundSet.add(match.clean);
+          match.coords.forEach(pos => cellEls[pos.r][pos.c].classList.add('found'));
+          document.getElementById('tag-' + match.clean).classList.add('found');
+
+          if (foundSet.size === placedWords.length) {
+            setTimeout(() => {
+              document.getElementById('stage-1').classList.add('hidden');
+              document.getElementById('stage-2').classList.remove('hidden');
+            }, 650);
+          }
+        }
+      }
+      startCell = null;
+      currentLine = [];
+    }
+
+    gridEl.addEventListener('pointerdown', (e) => {
+      if (!e.target.classList.contains('cell')) return;
+      isDragging = true;
+      startCell = { r: parseInt(e.target.dataset.r), c: parseInt(e.target.dataset.c) };
+      currentLine = [startCell];
+      e.target.classList.add('selecting');
+    });
+
+    window.addEventListener('pointermove', (e) => handleMove(e.clientX, e.clientY));
+    window.addEventListener('pointerup', finishSelection);
+
+    document.getElementById('hint-btn').addEventListener('click', () => {
+      const missing = placedWords.find(w => !foundSet.has(w.clean));
+      if (missing) {
+        const first = missing.coords[0];
+        const el = cellEls[first.r][first.c];
+        el.classList.add('selecting');
+        setTimeout(() => el.classList.remove('selecting'), 900);
+      }
+    });
+
+    /* ---------------- LÓGICA NIVEL 2: ROMPECABEZAS DE COLOCAR ---------------- */
+    const dropBoard = document.getElementById('drop-board');
+    const piecesTray = document.getElementById('pieces-tray');
+    let selectedPieceId = null;
+    let placedCount = 0;
+    let showGuide = false;
+
+    for (let i = 0; i < 9; i++) {
+      const slot = document.createElement('div');
+      slot.className = 'drop-slot';
+      slot.dataset.slot = i;
+      slot.textContent = '';
+
+      slot.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        if (!slot.classList.contains('filled')) slot.classList.add('highlight');
+      });
+      slot.addEventListener('dragleave', () => slot.classList.remove('highlight'));
+      slot.addEventListener('drop', (e) => {
+        e.preventDefault();
+        slot.classList.remove('highlight');
+        const pieceId = e.dataTransfer.getData('text/plain');
+        tryPlacePiece(parseInt(pieceId), slot);
+      });
+
+      slot.addEventListener('click', () => {
+        if (selectedPieceId !== null) {
+          tryPlacePiece(selectedPieceId, slot);
+        }
+      });
+
+      dropBoard.appendChild(slot);
+    }
+
+    const order = [0, 1, 2, 3, 4, 5, 6, 7, 8].sort(() => Math.random() - 0.5);
+    order.forEach(id => {
+      const piece = document.createElement('div');
+      piece.className = 'jigsaw-piece';
+      piece.id = 'piece-' + id;
+      piece.dataset.id = id;
+      piece.draggable = true;
+
+      const r = Math.floor(id / 3);
+      const c = id % 3;
+      piece.style.backgroundImage = `url("${IMAGEN_ROMPECABEZAS}")`;
+      piece.style.backgroundPosition = `-${c * 81}px -${r * 81}px`;
+
+      piece.addEventListener('dragstart', (e) => {
+        e.dataTransfer.setData('text/plain', id);
+        selectPiece(id);
+      });
+
+      piece.addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (!piece.classList.contains('locked')) {
+          selectPiece(id);
+        }
+      });
+
+      piece.addEventListener('touchend', (e) => {
+        if (piece.classList.contains('locked')) return;
+        const touch = e.changedTouches[0];
+        piece.style.visibility = 'hidden';
+        const target = document.elementFromPoint(touch.clientX, touch.clientY);
+        piece.style.visibility = 'visible';
+        if (target && target.classList.contains('drop-slot')) {
+          tryPlacePiece(id, target);
+        }
+      });
+
+      piecesTray.appendChild(piece);
+    });
+
+    function selectPiece(id) {
+      document.querySelectorAll('.jigsaw-piece.selected').forEach(el => el.classList.remove('selected'));
+      selectedPieceId = id;
+      const el = document.getElementById('piece-' + id);
+      if (el && !el.classList.contains('locked')) {
+        el.classList.add('selected');
+      }
+    }
+
+    function tryPlacePiece(pieceId, slotEl) {
+      const slotId = parseInt(slotEl.dataset.slot);
+      if (slotEl.classList.contains('filled')) return;
+
+      if (pieceId === slotId) {
+        const pieceEl = document.getElementById('piece-' + pieceId);
+        pieceEl.classList.remove('selected');
+        pieceEl.classList.add('locked');
+        pieceEl.draggable = false;
+        slotEl.textContent = '';
+        slotEl.classList.add('filled');
+        slotEl.appendChild(pieceEl);
+
+        selectedPieceId = null;
+        placedCount++;
+
+        if (placedCount === 9) {
+          piecesTray.style.display = 'none';
+          setTimeout(() => {
+            document.getElementById('stage-2').classList.add('hidden');
+            document.getElementById('stage-envelope').classList.remove('hidden');
+          }, 700);
+        }
+      } else {
+        slotEl.style.borderColor = '#ff4d6d';
+        setTimeout(() => slotEl.style.borderColor = '', 350);
+      }
+    }
+
+    document.getElementById('guide-btn').addEventListener('click', () => {
+      showGuide = !showGuide;
+      document.getElementById('guide-btn').textContent = showGuide ? 'Ocultar guía 🙈' : 'Mostrar guía 👀';
+      document.querySelectorAll('.drop-slot').forEach(slot => {
+        if (!slot.classList.contains('filled')) {
+          slot.textContent = showGuide ? (parseInt(slot.dataset.slot) + 1) : '';
+        }
+      });
+    });
+
+    /* ---------------- ABRIR SOBRE Y CARTA ---------------- */
+    document.getElementById('open-envelope').addEventListener('click', () => {
+      document.getElementById('stage-envelope').classList.add('hidden');
+      document.getElementById('l-title').textContent = CARTA.titulo;
+      document.getElementById('l-body').textContent = CARTA.cuerpo;
+      document.getElementById('l-sign').textContent = CARTA.firma;
+      document.getElementById('stage-letter').classList.remove('hidden');
+    });
+  </script>
+</body>
+</html>
